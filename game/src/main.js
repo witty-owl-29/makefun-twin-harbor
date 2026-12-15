@@ -80,8 +80,20 @@ function seedScreenshotState() {
     launchConfetti(true);
   }
   if (params.get("view") === "gallery") {
-    [0, 1, 2, 4, 7].forEach((i) => state.completed.add(i));
+    [0, 1, 2, 4, 7, 11, 14, 20].forEach((i) => state.completed.add(i));
     state.view = "gallery";
+  }
+  // Screenshot presets: zoom lens parked on a difference, hint ring lit.
+  if (params.get("zoom") === "1") {
+    const target = state.scene.differences[foundCount] || state.scene.differences[0];
+    state.zoom = true;
+    state.mouse = { x: 648 + Math.min(target.x, 430), y: 92 + Math.min(target.y, 430) };
+  }
+  if (params.get("hint") === "1") {
+    const target = state.scene.differences[foundCount + 1] || state.scene.differences[0];
+    state.hintId = target.id;
+    state.hintUntil = 999999;
+    state.hints = 2;
   }
 }
 

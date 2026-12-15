@@ -152,6 +152,22 @@ export function drawCharacter(ctx, obj, x, y, flat) {
   } else {
     ellipse(ctx, x - 8 * s, y - 48 * s, 8 * s, 13 * s, "rgba(255,255,255,.28)");
   }
+  // Scarf in the accent colour: the fair accent/pattern difference carrier.
+  ctx.beginPath();
+  ctx.ellipse(x, y - 60 * s, 16 * s, 7 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = obj.accent;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(23,38,63,.35)";
+  ctx.lineWidth = 1.6 * s;
+  ctx.stroke();
+  if (obj.pattern === 0) {
+    for (const dx of [-9, 0, 9]) ellipse(ctx, x + dx * s, y - 60 * s, 2.6 * s, 2.6 * s, "#ffffff");
+  } else if (obj.pattern === 1) {
+    ctx.fillStyle = "#ffffff";
+    for (const dx of [-10, -3, 4]) ctx.fillRect(x + dx * s, y - 66 * s, 3.4 * s, 12 * s);
+  } else {
+    ellipse(ctx, x + flip * 13 * s, y - 48 * s, 5 * s, 9 * s, obj.accent);
+  }
   // Thick arms: one raised toward the prop, one relaxed — never a T-pose.
   ctx.strokeStyle = shade(obj.color, -18);
   ctx.lineWidth = 11 * s;

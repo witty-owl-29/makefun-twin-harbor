@@ -38,8 +38,8 @@ function drawStall(ctx, o, x, y, flat) {
   const s = o.scale;
   ellipse(ctx, x, y + 3 * s, 44 * s, 8 * s, "rgba(60,45,20,.25)");
   box(ctx, x - 36 * s, y, 72 * s, 30 * s, 10 * s, "#a9744f", flat);
-  for (let i = 0; i < 5; i++) {
-    ellipse(ctx, x - 26 * s + i * 13 * s, y - 34 * s, 7 * s, 7 * s, i % 2 ? o.accent : o.color);
+  for (let i = 0; i < o.count + 2; i++) {
+    ellipse(ctx, x + (i - (o.count + 1) / 2) * 13 * s, y - 34 * s, 7 * s, 7 * s, i % 2 ? o.accent : o.color);
   }
   ctx.strokeStyle = "#7f4f24";
   ctx.lineWidth = 4.5 * s;
@@ -170,7 +170,9 @@ function drawCrates(ctx, o, x, y, flat) {
     ctx.moveTo(cx + 12 * s, cy - 11 * s); ctx.lineTo(cx - 12 * s, cy + 11 * s);
     ctx.stroke();
   }
-  for (let i = 0; i < 4; i++) ellipse(ctx, x - 12 * s + i * 8 * s, y - 62 * s, 5 * s, 5 * s, o.accent);
+  for (let i = 0; i < o.count + 1; i++) {
+    ellipse(ctx, x + (i - o.count / 2) * 9 * s, y - 62 * s, 5 * s, 5 * s, o.accent);
+  }
 }
 
 function drawUmbrella(ctx, o, x, y, flat) {
@@ -255,7 +257,43 @@ const PAINTERS = {
   umbrella: drawUmbrella, cart: drawCart, fountain: drawFountain, sign: drawSign,
 };
 
+// Trim band at the foot of every prop: dots, stripes, or triangles in the
+// accent colour. It is the fair pattern/accent difference carrier — same
+// object, same place, only the trim changes.
+function drawTrim(ctx, o, x, y) {
+  const s = o.scale;
+  const w = 30 * s;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - w, y - 11 * s, w * 2, 10 * s);
+  ctx.clip();
+  ctx.fillStyle = "rgba(255,255,255,.88)";
+  ctx.fillRect(x - w, y - 11 * s, w * 2, 10 * s);
+  ctx.fillStyle = o.accent;
+  for (let i = 0; i < 6; i++) {
+    const tx = x - w + 5 * s + i * 10 * s;
+    if (o.pattern === 0) {
+      ellipse(ctx, tx, y - 6 * s, 3.2 * s, 3.2 * s, o.accent);
+    } else if (o.pattern === 1) {
+      ctx.fillRect(tx - 2 * s, y - 11 * s, 4 * s, 10 * s);
+    } else {
+      poly(ctx, [[tx - 4 * s, y - 2 * s], [tx + 4 * s, y - 2 * s], [tx, y - 10 * s]], o.accent);
+    }
+  }
+  ctx.restore();
+}
+
 export function drawProp(ctx, obj, x, y, flat) {
   const painter = PAINTERS[obj.kind] || drawCrates;
-  painter(ctx, obj, x, y, flat);
+  const mirrored = obj.flip < 0 && ["sign", "boat", "cart", "umbrella"].includes(obj.kind);
+  if (mirrored) {
+    ctx.save();
+    ctx.translate(x * 2, 0);
+    ctx.scale(-1, 1);
+    painter(ctx, obj, x, y, flat);
+    ctx.restore();
+  } else {
+    painter(ctx, obj, x, y, flat);
+  }
+  drawTrim(ctx, obj, x, y);
 }

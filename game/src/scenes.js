@@ -1,5 +1,7 @@
-// Scene catalogue: 24 hand-named harbor places, each built from a fixed seed
-// so every player hunts the same fair set of 12 big differences.
+// Scene catalogue v2: 36 harbor places in six biomes. Every scene is a
+// dense layered picture; the twelve differences are fair hunts — an accent
+// colour, one more fruit, a flipped sign, a pattern — never a vanished
+// object or a different person. Difficulty rises scene by scene.
 
 export const SCENE_NAMES = [
   "Sunrise Fish Market", "Lantern Pier", "Sailors' Breakfast Row", "Coral Boat Yard",
@@ -8,19 +10,19 @@ export const SCENE_NAMES = [
   "Harbor Toy Market", "Seagull Square", "Anchor Repair Yard", "Pearl Divers' Cove",
   "Rainbow Umbrella Row", "Captain's Garden Port", "Night Market Jetty", "Shell Collectors' Pier",
   "Golden Hour Docks", "Storyteller's Quay", "Ice Cream Harbor", "Grand Regatta Day",
+  "Dusk Lantern Market", "Midnight Noodle Wharf", "Snowfall Fish Pier", "Coral Garden Reef",
+  "Stormwatch Lighthouse", "Firefly Night Bazaar", "Frozen Harbor Fair", "Sunken Treasure Cove",
+  "Harvest Moon Marina", "Dawn Bell Tower Port", "Winter Lantern Steps", "Emerald Tide Gardens",
 ];
 
-const SKIES = [
-  ["#8fd8f2", "#e8fbff", "#ffe3a3"], ["#7ec8ee", "#dff6ff", "#ffd166"],
-  ["#a5e3c5", "#f2fff4", "#ffb703"], ["#ffc8dd", "#fff0f6", "#ffafcc"],
-  ["#90caf9", "#e3f2fd", "#fff59d"], ["#b39ddb", "#ede7f6", "#ffd54f"],
-];
-
-const GROUNDS = ["#f2d492", "#eecf9a", "#d9e8b0", "#f6cfa5", "#cfe3c0", "#efd9a7"];
-
-export const OBJECT_KINDS = [
-  "stall", "character", "boat", "tree", "lamp", "barrels", "house", "umbrella",
-  "character", "crate", "cart", "fountain", "sign", "character", "stall", "tree",
+// Six biomes, cycled so neighbouring scenes never look like recolors.
+export const BIOMES = [
+  { id: "dawn", label: "Dawn Market", skyTop: "#7ec8ee", skyMid: "#eaf9ff", sun: "#ffd166", ground: "#f0cf96", water: "#2aa7c9", house: "#5f8f7b" },
+  { id: "dusk", label: "Dusk Festival", skyTop: "#7b5ea7", skyMid: "#ffb28a", sun: "#ff8c5a", ground: "#e8b98a", water: "#4a6fa5", house: "#5a4a72" },
+  { id: "night", label: "Lantern Night", skyTop: "#16264d", skyMid: "#2c4470", sun: "#f4f1d8", ground: "#8a7a63", water: "#1d3a5f", house: "#2e3d5c" },
+  { id: "snow", label: "Snow Harbor", skyTop: "#a8c8e8", skyMid: "#f2f8ff", sun: "#fff3c4", ground: "#eef4fa", water: "#7fb2d9", house: "#6b7f96" },
+  { id: "reef", label: "Coral Reef", skyTop: "#0e6e8c", skyMid: "#3ec6b8", sun: "#b8fff2", ground: "#e8d9a0", water: "#0e7fa8", house: "#14666e" },
+  { id: "garden", label: "Garden Port", skyTop: "#8fd8a8", skyMid: "#f4ffe8", sun: "#ffe27a", ground: "#cfe3a0", water: "#3bb3a2", house: "#4a7a52" },
 ];
 
 export const ROLES = ["fisher", "merchant", "sailor", "baker", "child", "guard", "painter", "farmer"];
@@ -51,40 +53,48 @@ function shuffled(list, rand) {
   return copy;
 }
 
-// Slots keep every silhouette apart: six columns, four depth rows, no overlap.
+// Five depth rows, six columns: thirty silhouettes fill the panel edge to
+// edge, nearer rows larger, slight jitter so it reads as a place, not a grid.
 function buildSlots(rand) {
   const slots = [];
   const rows = [
-    { y: 230, scale: 0.68 }, { y: 328, scale: 0.82 },
-    { y: 426, scale: 0.96 }, { y: 520, scale: 1.08 },
+    { y: 224, scale: 0.6 }, { y: 300, scale: 0.72 }, { y: 376, scale: 0.84 },
+    { y: 452, scale: 0.97 }, { y: 530, scale: 1.1 },
   ];
-  for (const row of rows) {
+  rows.forEach((row, r) => {
     for (let col = 0; col < 6; col++) {
       slots.push({
-        x: 62 + col * 96 + (rand() * 18 - 9),
-        y: row.y + (rand() * 16 - 8),
-        scale: row.scale,
+        x: 56 + col * 99 + (r % 2 ? 16 : -8) + (rand() * 22 - 11),
+        y: row.y + (rand() * 18 - 9),
+        scale: row.scale * (0.94 + rand() * 0.12),
       });
     }
-  }
+  });
   return slots;
 }
 
+export function difficultyOf(index) {
+  if (index < 9) return "EASY";
+  if (index < 18) return "MEDIUM";
+  if (index < 27) return "HARD";
+  return "EXPERT";
+}
+
 export function buildScene(index) {
-  const rand = mulberry32(20261215 + index * 7919);
-  const sky = SKIES[index % SKIES.length];
-  // Boats belong on the water row; the plaza rows carry stalls and folk.
+  const rand = mulberry32(20261216 + index * 104729);
+  const biome = BIOMES[index % BIOMES.length];
   const kinds = [
     ...shuffled(["boat", "house", "character", "lamp", "character", "boat"], rand),
     ...shuffled(["stall", "character", "tree", "umbrella", "cart", "lamp"], rand),
-    ...shuffled(["tree", "sign", "house", "character", "crate", "fountain"], rand),
-    ...shuffled(["stall", "barrels", "character", "tree", "stall", "character"], rand),
+    ...shuffled(["tree", "sign", "stall", "character", "crate", "fountain"], rand),
+    ...shuffled(["character", "stall", "barrels", "tree", "character", "cart"], rand),
+    ...shuffled(["stall", "character", "crate", "tree", "character", "barrels"], rand),
   ];
   const slots = buildSlots(rand);
   const objects = slots.map((slot, i) => ({
     id: i,
     kind: kinds[i],
-    x: slot.x,
+    x: Math.max(44, Math.min(560, slot.x)),
     y: slot.y,
     scale: slot.scale,
     color: BRIGHT[Math.floor(rand() * BRIGHT.length)],
@@ -93,21 +103,25 @@ export function buildScene(index) {
     skin: SKIN[Math.floor(rand() * SKIN.length)],
     flip: rand() > 0.5 ? -1 : 1,
     count: 2 + Math.floor(rand() * 3),
+    pattern: Math.floor(rand() * 3),
   }));
-  // Back rows first so nearer, larger figures overlap only the ground.
   objects.sort((a, b) => a.y - b.y);
   return {
     index,
     name: SCENE_NAMES[index % SCENE_NAMES.length],
-    skyTop: sky[0], skyMid: sky[1], sun: sky[2],
-    ground: GROUNDS[index % GROUNDS.length],
+    biome,
+    difficulty: difficultyOf(index),
+    skyTop: biome.skyTop, skyMid: biome.skyMid, sun: biome.sun,
+    ground: biome.ground,
     objects,
     differences: pickDifferences(objects, rand),
   };
 }
 
-// Twelve differences, spread across the whole picture, always a whole object,
-// a bold colour, a swapped kind, or a changed count — never a tiny detail.
+// Fair differences only. Each keeps the same object and person in place:
+// accent = hat/awning/sail trim changes colour; count = one more or fewer
+// fruit/barrel/star; flip = sign, sail or prop faces the other way;
+// pattern = dots become stripes on the trim. Spread across the picture.
 function pickDifferences(objects, rand) {
   const order = shuffled(objects.map((o) => o.id), rand);
   const chosen = [];
@@ -115,35 +129,39 @@ function pickDifferences(objects, rand) {
     const obj = objects.find((o) => o.id === id);
     const tooClose = chosen.some((c) => {
       const other = objects.find((o) => o.id === c.id);
-      return Math.abs(other.x - obj.x) < 70 && Math.abs(other.y - obj.y) < 70;
+      return Math.abs(other.x - obj.x) < 64 && Math.abs(other.y - obj.y) < 64;
     });
     if (!tooClose) chosen.push(obj);
     if (chosen.length === 12) break;
   }
-  const kinds = ["hide", "recolor", "swap", "count"];
-  return chosen.map((obj, i) => ({
+  // Match the change to the object so it is always visible yet subtle:
+  // counts only where things are countable, flips only where facing shows.
+  const countable = ["tree", "barrels", "crate", "cart", "stall"];
+  const flippable = ["sign", "boat", "cart", "character", "umbrella"];
+  const rotation = ["accent", "count", "flip", "pattern"];
+  return chosen.map((obj, i) => {
+    let change = rotation[i % rotation.length];
+    if (change === "count" && !countable.includes(obj.kind)) change = "accent";
+    if (change === "flip" && !flippable.includes(obj.kind)) change = "pattern";
+    return {
     id: obj.id,
     x: obj.x,
-    y: obj.y - 34 * obj.scale,
-    radius: 46 * obj.scale,
-    change: kinds[i % kinds.length],
-    altColor: BRIGHT[(BRIGHT.indexOf(obj.color) + 5) % BRIGHT.length],
-    altKind: obj.kind === "tree" ? "lamp" : obj.kind === "lamp" ? "tree"
-      : obj.kind === "barrels" ? "crate" : obj.kind === "crate" ? "barrels"
-      : obj.kind === "stall" ? "umbrella" : "stall",
-  }));
+    y: obj.y - 36 * obj.scale,
+    radius: 34 * obj.scale,
+    change,
+    altAccent: BRIGHT[(BRIGHT.indexOf(obj.accent) + 4) % BRIGHT.length],
+    };
+  });
 }
 
-// The right-hand picture: same scene, with one difference applied per object.
 export function variantOf(obj, difference) {
   if (!difference) return obj;
-  if (difference.change === "hide") return null;
-  if (difference.change === "recolor") return { ...obj, color: difference.altColor, accent: difference.altColor };
-  if (difference.change === "swap" && obj.kind !== "character") return { ...obj, kind: difference.altKind };
-  if (difference.change === "swap") return { ...obj, role: obj.role === "fisher" ? "baker" : "fisher", color: difference.altColor };
-  if (difference.change === "count") return { ...obj, count: obj.count + 2, color: difference.altColor };
+  if (difference.change === "accent") return { ...obj, accent: difference.altAccent };
+  if (difference.change === "count") return { ...obj, count: obj.count + 1 };
+  if (difference.change === "flip") return { ...obj, flip: -obj.flip };
+  if (difference.change === "pattern") return { ...obj, pattern: (obj.pattern + 1) % 3, accent: difference.altAccent };
   return obj;
 }
 
-export const TOTAL_SCENES = 24;
+export const TOTAL_SCENES = 36;
 export const DIFFS_PER_SCENE = 12;
